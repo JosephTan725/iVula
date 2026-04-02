@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  app-backend:
+    build: ./backend
+    container_name: cyber-agent-backend
+    ports:
+      - "8080:8080"
+    environment:
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}
+    volumes:
+      - ./ids/logs:/ids-log
+      - ./target:/target-src
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - snort-monitor
+    networks:
+      - cyber-net
+
+  app-frontend:
+    build: ./frontend
+    container_name: cyber-agent-frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - app-backend
+    networks:
+      - cyber-net
+
+  snort-monitor:
+    build: ./ids
+    container_name: snort-monitor
+    volumes:
+      - ./ids/logs:/var/log/snort
+    networks:
+      - cyber-net
+
+  vulnerable-target:
+    build: ./target
+    container_name: vuln-target
+    networks:
+      - cyber-net
+
+networks:
+  cyber-net:
+    driver: bridge
